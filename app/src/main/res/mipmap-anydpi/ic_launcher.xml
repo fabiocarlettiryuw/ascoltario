@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M2,54a52,52 0,1 0,104 0a52,52 0,1 0,-104 0z" android:fillColor="#FF2743C9" />
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="1.4" android:scaleY="1.4">
+        <path android:pathData="M29,56v-5a25,25 0,0 1,50 0v5" android:strokeColor="#FFE4F23C" android:strokeWidth="5.5" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M42,35h24a7,7 0,0 1,7 7v32a7,7 0,0 1,-7 7h-24a7,7 0,0 1,-7 -7v-32a7,7 0,0 1,7 -7z" android:fillColor="#FFFFFFFF" />
+        <path android:pathData="M42,67.5h24" android:strokeColor="#FFC9D4FF" android:strokeWidth="3.4" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M42,74h14" android:strokeColor="#FFE4F23C" android:strokeWidth="3.8" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M43.4,50a3.1,3.1 0,1 0,6.2 0a3.1,3.1 0,1 0,-6.2 0z" android:fillColor="#FF14213A" />
+        <path android:pathData="M58.4,50a3.1,3.1 0,1 0,6.2 0a3.1,3.1 0,1 0,-6.2 0z" android:fillColor="#FF14213A" />
+        <path android:pathData="M39.300000000000004,56a2.3,2.3 0,1 0,4.6 0a2.3,2.3 0,1 0,-4.6 0z" android:fillColor="#FFFF9DB0" />
+        <path android:pathData="M64.10000000000001,56a2.3,2.3 0,1 0,4.6 0a2.3,2.3 0,1 0,-4.6 0z" android:fillColor="#FFFF9DB0" />
+        <path android:pathData="M49.5,55.5a5.2,5.2 0,0 0,9 0" android:strokeColor="#FF14213A" android:strokeWidth="2.8" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M29.7,49h0.5999999999999996a5.2,5.2 0,0 1,5.2 5.2v7.6a5.2,5.2 0,0 1,-5.2 5.2h-0.5999999999999996a5.2,5.2 0,0 1,-5.2 -5.2v-7.6a5.2,5.2 0,0 1,5.2 -5.2z" android:fillColor="#FFE4F23C" />
+        <path android:pathData="M77.7,49h0.5999999999999996a5.2,5.2 0,0 1,5.2 5.2v7.6a5.2,5.2 0,0 1,-5.2 5.2h-0.5999999999999996a5.2,5.2 0,0 1,-5.2 -5.2v-7.6a5.2,5.2 0,0 1,5.2 -5.2z" android:fillColor="#FFE4F23C" />
+    </group>
+</vector>

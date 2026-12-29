@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package io.github.fabiocarlettiryuw.ascoltario.ui
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import io.github.fabiocarlettiryuw.ascoltario.MainViewModel
+import io.github.fabiocarlettiryuw.ascoltario.core.Lesson
+import io.github.fabiocarlettiryuw.ascoltario.core.formatTime
+
+@Composable
+fun NoteDialog(atMs: Long, onDismiss: () -> Unit, onSave: (String) -> Unit) =
+    TextDialog("Appunto a ${formatTime(atMs)}", "Cosa vuoi ricordare?", "Salva", false, onDismiss, onSave)
+
+@Composable
+fun NewPathDialog(onDismiss: () -> Unit, onCreate: (String) -> Unit) =
+    TextDialog("Nuovo percorso", "Titolo, per esempio Reti da zero", "Crea", true, onDismiss, onCreate)
+
+@Composable
+private fun TextDialog(
+    title: String, hint: String, action: String, singleLine: Boolean, onDismiss: () -> Unit, onDone: (String) -> Unit,
+) {
+    var text by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = { onDone(text) }, enabled = text.isNotBlank()) { Text(action) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Annulla") } },
+        title = { Text(title) },
+        text = {
+            OutlinedTextField(
+                value = text, onValueChange = { text = it }, modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text(hint) }, singleLine = singleLine,
+            )
+        },
+    )
+}
+
+@Composable
+fun ConfirmDialog(title: String, text: String, action: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = { onConfirm(); onDismiss() }) { Text(action) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Annulla") } },
+        title = { Text(title) },
+        text = { Text(text) },
+    )
+}
+
+@Composable
+fun PathPicker(model: MainViewModel, lesson: Lesson, onDismiss: () -> Unit) {
+    val library by model.library.collectAsState()
+    var creating by rememberSaveable { mutableStateOf(false) }
+    if (creating || library.paths.isEmpty()) {
+        NewPathDialog(onDismiss) { title ->
+            model.addPath(title, lesson)
+            onDismiss()
+        }
+        return
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = { creating = true }) { Text("Nuovo percorso") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Annulla") } },
+        title = { Text("Aggiungi a un percorso") },
+        text = {
+            Column {
+                LazyColumn(Modifier.heightIn(max = 320.dp)) {
+                    items(library.paths, key = { it.id }) { path ->
+                        val already = path.lessons.any { it.url == lesson.url }
+                        TextButton(onClick = { model.addToPath(path.id, lesson); onDismiss() }, enabled = !already) {
+                            Text(if (already) "${path.title}, già presente" else path.title)
+                        }
+                    }
+                }
+            }
+        },
+    )
+}
