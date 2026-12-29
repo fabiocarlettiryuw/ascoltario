@@ -2,6 +2,8 @@
 
 **L'app Android che ti porta alla frase, non solo al video.** Scrivi una parola e Ascoltario trova il punto in cui viene detta, la evidenzia e fa partire il video da lì.
 
+*Read this page in [English](README.en.md).*
+
 ![Bozze grafiche delle quattro schermate](docs/schermate.png)
 
 ## Scarica
