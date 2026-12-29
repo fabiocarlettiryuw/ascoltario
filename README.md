@@ -10,6 +10,11 @@
 
 Apri il file sul telefono e autorizza il browser a installare app. È una versione di prova: note e impronta SHA-256 sono nella [pagina della release](https://github.com/fabiocarlettiryuw/ascoltario/releases/tag/v0.1.0).
 
+### Con gli aggiornamenti automatici
+
+- **F-Droid:** apri [il catalogo](https://fabiocarlettiryuw.github.io/fdroid/) dal telefono e tocca "Aggiungi a F-Droid". È un catalogo mio, non quello ufficiale.
+- **Obtainium:** tocca "Aggiungi app" e incolla `https://github.com/fabiocarlettiryuw/ascoltario`.
+
 ## Perché è diversa
 
 I lettori video aiutano a guardare. Ascoltario aiuta a imparare da ciò che guardi.
