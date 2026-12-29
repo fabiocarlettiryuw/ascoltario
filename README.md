@@ -4,6 +4,12 @@
 
 ![Bozze grafiche delle quattro schermate](docs/schermate.png)
 
+## Scarica
+
+**[Scarica l'APK di Ascoltario 0.1.0](https://github.com/fabiocarlettiryuw/ascoltario/releases/download/v0.1.0/ascoltario-0.1.0.apk)** (14 MB, Android 6 o successivo)
+
+Apri il file sul telefono e autorizza il browser a installare app. È una versione di prova: note e impronta SHA-256 sono nella [pagina della release](https://github.com/fabiocarlettiryuw/ascoltario/releases/tag/v0.1.0).
+
 ## Perché è diversa
 
 I lettori video aiutano a guardare. Ascoltario aiuta a imparare da ciò che guardi.
