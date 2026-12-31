@@ -27,7 +27,9 @@ import io.github.fabiocarlettiryuw.ascoltario.core.Library
 import io.github.fabiocarlettiryuw.ascoltario.core.LibraryJson
 import io.github.fabiocarlettiryuw.ascoltario.core.Note
 import io.github.fabiocarlettiryuw.ascoltario.core.Progress
+import io.github.fabiocarlettiryuw.ascoltario.core.RadioJson
 import io.github.fabiocarlettiryuw.ascoltario.core.SearchResult
+import io.github.fabiocarlettiryuw.ascoltario.core.Station
 import io.github.fabiocarlettiryuw.ascoltario.core.StudyPath
 import io.github.fabiocarlettiryuw.ascoltario.core.TranscriptIndex
 import io.github.fabiocarlettiryuw.ascoltario.data.LibraryStore
@@ -68,6 +70,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val controller = MediaController.Builder(
         app, SessionToken(app, ComponentName(app, PlaybackService::class.java))
     ).buildAsync()
+
+    // Radio
+    val radio = RadioControl(viewModelScope) { message = it }
+    var stations by mutableStateOf<List<Station>>(emptyList())
+        private set
 
     // Ricerca dei video
     var query by mutableStateOf("")
@@ -123,6 +130,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val listener = object : Player.Listener {
         override fun onPlayerError(error: PlaybackException) {
+            if (open == null) return
             Log.e(TAG, "Errore di riproduzione (HLS: $preferHls)", error)
             if (tryOtherWay()) return
             loadError = "La riproduzione si è interrotta. Riprova: se continua, il sito potrebbe aver cambiato qualcosa."
@@ -130,6 +138,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     init {
+        viewModelScope.launch {
+            try {
+                stations = withContext(Dispatchers.IO) {
+                    RadioJson.builtIn(app.assets.open("radio.json").bufferedReader().use { it.readText() })
+                }
+            } catch (e: IOException) {
+                Log.e(TAG, "Elenco delle radio non leggibile", e)
+            }
+        }
         viewModelScope.launch {
             try {
                 store.load()
@@ -163,6 +180,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** L'app è stata riaperta mentre l'ascolto continuava in secondo piano: si torna a quel video. */
     private fun rejoin(running: ExoPlayer) {
         val item = running.currentMediaItem ?: return
+        if (RadioControl.isRadio(item)) return
         if (open != null || running.playbackState !in listOf(Player.STATE_READY, Player.STATE_BUFFERING)) return
         val title = item.mediaMetadata.title?.toString().orEmpty()
         openVideo(Lesson(item.mediaId, title, item.mediaMetadata.artist?.toString().orEmpty(), 0), running.currentPosition)
@@ -217,6 +235,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         saveProgress()
+        radio.release()
         videoJob?.cancel()
         transcriptJob?.cancel()
         player.value?.run {
@@ -406,6 +425,26 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         change { it.copy(notes = it.notes + note) }
     }
 
+    fun addRadioNote(station: Station, text: String) {
+        if (text.isBlank()) return
+        val note = Note(
+            UUID.randomUUID().toString(), station.url, station.name, "Radio", System.currentTimeMillis(), text.trim(),
+            radio = true,
+        )
+        change { it.copy(notes = it.notes + note) }
+    }
+
+    /** Riapre la radio di un appunto, con i dati dell'elenco se c'è ancora. */
+    fun playFromNote(note: Note) {
+        val known = (library.value.stations + stations).firstOrNull { it.url == note.url }
+        radio.play(known ?: Station(note.url, note.videoTitle))
+    }
+
+    fun toggleStation(station: Station) = change { library ->
+        val others = library.stations.filterNot { it.url == station.url }
+        library.copy(stations = if (others.size < library.stations.size) others else others + station.copy(group = ""))
+    }
+
     fun deleteNote(note: Note) = change { library -> library.copy(notes = library.notes.filterNot { it.id == note.id }) }
 
     fun addPath(title: String, first: Lesson? = null) {
@@ -496,6 +535,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     override fun onCleared() {
         saveProgress()
         player.value?.removeListener(listener)
+        radio.detach()
         MediaController.releaseFuture(controller)
     }
 

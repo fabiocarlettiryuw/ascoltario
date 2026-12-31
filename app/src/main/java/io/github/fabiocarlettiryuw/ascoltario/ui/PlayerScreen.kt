@@ -179,10 +179,12 @@ private fun subtitleName(subtitles: SubtitlesStream): String =
     subtitles.name?.takeIf { it.isNotBlank() } ?: subtitles.displayLanguageName ?: subtitles.languageTag
 
 @Composable
-private fun <T> Choice(label: String, options: List<T>, name: (T) -> String, onChoose: (T) -> Unit) {
+fun <T> Choice(
+    label: String, options: List<T>, name: (T) -> String, enabled: Boolean = true, onChoose: (T) -> Unit,
+) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        PlainButton(label) { expanded = true }
+        PlainButton(label, enabled) { expanded = true }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { option ->
                 DropdownMenuItem(text = { Text(name(option)) }, onClick = {

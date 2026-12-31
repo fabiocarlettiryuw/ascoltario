@@ -119,4 +119,52 @@ class CoreTest {
             assertFalse(LibraryJson.isSafeUrl(bad))
         }
     }
+
+    @Test fun oldLibraryStillOpensAndStationsAreKept() {
+        val old = """{"version":1,"notes":[{"id":"n","url":"https://a.example/v","videoTitle":"T","channel":"C","timeMs":7,"text":"x"}],"paths":[],"progress":{}}"""
+        val library = LibraryJson.decode(old)
+        assertTrue(library.stations.isEmpty())
+        assertFalse(library.notes.single().radio)
+        val next = library.copy(stations = listOf(Station("https://r.example/live", "R", "Italia", hls = true)))
+        assertEquals(next, LibraryJson.decode(LibraryJson.encode(next)))
+    }
+
+    @Test fun radioNotesShowTheDate() {
+        assertEquals("30/12/2026 09:15", formatDate(1_798_622_100_000, java.util.TimeZone.getTimeZone("UTC")))
+        val note = Note("1", "https://r.example/live", "R", "Radio", 1_798_622_100_000, "x", radio = true)
+        assertTrue(MarkdownExport.notes(listOf(note)).contains("/2026 "))
+        assertTrue(MarkdownExport.notes(listOf(note)).contains("](<https://r.example/live>) x"))
+    }
+
+    @Test fun radioSearchIsChecked() {
+        val json = """[
+            {"name":"  Radio \n Uno ","url_resolved":"https://r.example/1","country":"Italy","bitrate":128,"hls":0},
+            {"name":"Doppia","url_resolved":"https://r.example/1"},
+            {"name":"In chiaro","url_resolved":"http://r.example/2"},
+            {"name":"","url_resolved":"https://r.example/3"},
+            {"name":"HLS","url_resolved":"https://r.example/4","hls":1}]"""
+        assertEquals(
+            listOf(
+                Station("https://r.example/1", "Radio Uno", "Italy, 128 kbps"),
+                Station("https://r.example/4", "HLS", hls = true),
+            ),
+            RadioJson.search(json),
+        )
+        assertThrows(InvalidFileException::class.java) { RadioJson.search("<html>") }
+    }
+
+    @Test fun findsStreamInPlaylists() {
+        assertTrue(RadioPlaylist.isPlaylist("https://r.example/A.PLS?x=1"))
+        assertFalse(RadioPlaylist.isPlaylist("https://r.example/a.m3u8"))
+        assertEquals("https://r.example/a", RadioPlaylist.firstStream("[playlist]\r\nnumberofentries=1\r\nFile1=https://r.example/a\r\nTitle1=A"))
+        assertEquals("https://r.example/b", RadioPlaylist.firstStream("#EXTM3U\n#EXTINF:-1,B\nhttp://r.example/b\nhttps://r.example/b"))
+        assertEquals(null, RadioPlaylist.firstStream("<html>"))
+    }
+
+    @Test fun builtInStationsAreValid() {
+        val stations = RadioJson.builtIn(java.io.File("src/main/assets/radio.json").readText())
+        assertTrue(stations.isNotEmpty())
+        assertEquals(stations.size, stations.map { it.url }.toSet().size)
+        assertTrue(stations.all { LibraryJson.isSafeUrl(it.url) && it.name.isNotBlank() && it.group.isNotBlank() })
+    }
 }

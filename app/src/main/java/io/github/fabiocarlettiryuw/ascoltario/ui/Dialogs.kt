@@ -27,14 +27,19 @@ fun NoteDialog(atMs: Long, onDismiss: () -> Unit, onSave: (String) -> Unit) =
     TextDialog("Appunto a ${formatTime(atMs)}", "Cosa vuoi ricordare?", "Salva", false, onDismiss, onSave)
 
 @Composable
+fun RadioNoteDialog(station: String, onAir: String, onDismiss: () -> Unit, onSave: (String) -> Unit) =
+    TextDialog("Appunto da $station", "Cosa vuoi ricordare?", "Salva", false, onDismiss, onSave, onAir)
+
+@Composable
 fun NewPathDialog(onDismiss: () -> Unit, onCreate: (String) -> Unit) =
     TextDialog("Nuovo percorso", "Titolo, per esempio Reti da zero", "Crea", true, onDismiss, onCreate)
 
 @Composable
 private fun TextDialog(
     title: String, hint: String, action: String, singleLine: Boolean, onDismiss: () -> Unit, onDone: (String) -> Unit,
+    initial: String = "",
 ) {
-    var text by rememberSaveable { mutableStateOf("") }
+    var text by rememberSaveable { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = { onDone(text) }, enabled = text.isNotBlank()) { Text(action) } },

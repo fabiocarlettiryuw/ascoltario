@@ -15,6 +15,7 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -49,6 +50,8 @@ import io.github.fabiocarlettiryuw.ascoltario.ui.AscoltarioTheme
 import io.github.fabiocarlettiryuw.ascoltario.ui.NotesScreen
 import io.github.fabiocarlettiryuw.ascoltario.ui.PathsScreen
 import io.github.fabiocarlettiryuw.ascoltario.ui.PlayerScreen
+import io.github.fabiocarlettiryuw.ascoltario.ui.RadioBar
+import io.github.fabiocarlettiryuw.ascoltario.ui.RadioScreen
 import io.github.fabiocarlettiryuw.ascoltario.ui.SearchScreen
 import java.io.File
 import java.io.IOException
@@ -95,7 +98,7 @@ class MainActivity : ComponentActivity() {
 
         LaunchedEffect(watching) { if (!watching) fullscreen = false }
         LaunchedEffect(fullscreen, watching, tab, dark) {
-            showBars(!fullscreen, lightStatusBar = !dark && !watching && tab != 0)
+            showBars(!fullscreen, lightStatusBar = !dark && !watching && tab > 1)
         }
         LaunchedEffect(model.message) {
             model.message?.let {
@@ -111,14 +114,20 @@ class MainActivity : ComponentActivity() {
                     PlayerScreen(model, fullscreen) { fullscreen = it }
                 } else {
                     Scaffold(
-                        bottomBar = { Tabs(tab) { tab = it } },
+                        bottomBar = {
+                            Column {
+                                RadioBar(model)
+                                Tabs(tab) { tab = it }
+                            }
+                        },
                         containerColor = MaterialTheme.colorScheme.background,
                         contentWindowInsets = WindowInsets(0, 0, 0, 0),
                     ) { padding ->
                         Box(Modifier.padding(padding)) {
                             when (tab) {
                                 0 -> SearchScreen(model)
-                                1 -> PathsScreen(model, { picker.launch(arrayOf("*/*")) }) { path ->
+                                1 -> RadioScreen(model)
+                                2 -> PathsScreen(model, { picker.launch(arrayOf("*/*")) }) { path ->
                                     share("percorso.json", "application/json", LibraryJson.encodePath(path))
                                 }
                                 else -> NotesScreen(model) { notes ->
@@ -138,6 +147,7 @@ class MainActivity : ComponentActivity() {
         NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
             listOf(
                 "Cerca" to R.drawable.ic_search,
+                "Radio" to R.drawable.ic_radio,
                 "Percorsi" to R.drawable.ic_paths,
                 "Appunti" to R.drawable.ic_notes,
             ).forEachIndexed { position, (label, icon) ->

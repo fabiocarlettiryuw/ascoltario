@@ -8,9 +8,9 @@
 
 ## Scarica
 
-**[Scarica l'APK di Ascoltario 0.1.0](https://github.com/fabiocarlettiryuw/ascoltario/releases/download/v0.1.0/ascoltario-0.1.0.apk)** (14 MB, Android 6 o successivo)
+**[Scarica l'APK di Ascoltario 0.2.0](https://github.com/fabiocarlettiryuw/ascoltario/releases/download/v0.2.0/ascoltario-0.2.0.apk)** (14 MB, Android 6 o successivo)
 
-Apri il file sul telefono e autorizza il browser a installare app. È una versione di prova: note e impronta SHA-256 sono nella [pagina della release](https://github.com/fabiocarlettiryuw/ascoltario/releases/tag/v0.1.0).
+Apri il file sul telefono e autorizza il browser a installare app. È una versione di prova: note e impronta SHA-256 sono nella [pagina della release](https://github.com/fabiocarlettiryuw/ascoltario/releases/tag/v0.2.0).
 
 ### Con gli aggiornamenti automatici
 
@@ -26,6 +26,7 @@ I lettori video aiutano a guardare. Ascoltario aiuta a imparare da ciò che guar
 - **Gli appunti ricordano il minuto.** Ogni nota riapre il video nel punto giusto. Li esporti in Markdown, con i link al minuto.
 - **I video diventano un corso.** Un percorso mette in ordine lezioni di canali e siti diversi e tiene il conto di quelle completate.
 - **Un insegnante lo condivide con la classe.** Il percorso è un piccolo file: contiene titoli e link, mai appunti o avanzamento di chi lo manda.
+- **C'è anche la radio.** Notizie, cultura e cybersecurity in diretta, con le preferite, lo spegnimento a tempo e gli appunti con data e ora.
 - **Niente che ti trascini altrove.** Nessuno Short, nessun flusso infinito, nessun video consigliato.
 
 Funziona con YouTube, PeerTube e media.ccc.de, senza account. Continua in secondo piano, ha la modalità solo audio e gira da Android 6 in poi, quindi anche su telefoni che altri hanno smesso di usare.
@@ -34,12 +35,13 @@ Funziona con YouTube, PeerTube e media.ccc.de, senza account. Continua in second
 
 Fanno mestieri diversi. Ascoltario usa NewPipeExtractor, la libreria nata con NewPipe, e deve molto a quel progetto.
 
-| | Ascoltario 0.1 | NewPipe 0.29 |
+| | Ascoltario 0.2 | NewPipe 0.29 |
 |---|---|---|
 | Ricerca nel parlato | Sì | No |
 | Trascrizione che segue il video | Sì | No |
 | Appunti legati al minuto | Sì, con esportazione | No |
 | Raccolte di video | Percorsi con lezioni completate | Playlist |
+| Radio in diretta | Sì | No |
 | Iscrizioni ai canali | No | Sì |
 | Scaricare video | No | Sì |
 
@@ -47,7 +49,7 @@ Se cerchi un lettore completo, NewPipe è la scelta giusta. Se vuoi studiare, pr
 
 ## Riservatezza
 
-Non c'è un account e l'app non raccoglie statistiche. Appunti, percorsi e avanzamento restano nel telefono e non entrano nel backup di Android. Le uniche connessioni sono verso i siti da cui arrivano i video, che vedono il tuo indirizzo IP come con un browser.
+Non c'è un account e l'app non raccoglie statistiche. Appunti, percorsi e avanzamento restano nel telefono e non entrano nel backup di Android. Le uniche connessioni sono verso i siti e le radio che scegli, che vedono il tuo indirizzo IP come con un browser. Se cerchi una radio, le parole che scrivi vanno a [Radio Browser](https://www.radio-browser.info), un elenco libero e senza account.
 
 ## Compilare
 
@@ -64,9 +66,13 @@ I dettagli sono in [docs/ubuntu.md](docs/ubuntu.md).
 
 I video arrivano tramite [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor). Quando esce una versione nuova, aggiorna `extractor` in `gradle/libs.versions.toml` e ricompila. YouTube offre ogni video in più formati e ne blocca alcuni dopo il primo minuto: Ascoltario parte da quello che arriva fino in fondo (HLS) e, se viene rifiutato, prova l'altro. Non usa i token di verifica di YouTube, quindi certi video possono comunque non partire.
 
+## Le radio
+
+L'elenco compreso nell'app è in `app/src/main/assets/radio.json`. Le emittenti cambiano indirizzo senza avvisare: `./scripts/verifica-radio.py` controlla che rispondano ancora. Ascoltario apre solo flussi `https` e non registra nulla.
+
 ## Da sapere
 
-Guardare YouTube con un'app non ufficiale va contro i suoi termini di servizio, e i creatori non guadagnano da queste visualizzazioni. Ascoltario non è collegato a YouTube, Google, PeerTube, al CCC o a NewPipe.
+Guardare YouTube con un'app non ufficiale va contro i suoi termini di servizio, e i creatori non guadagnano da queste visualizzazioni. Ascoltario non è collegato a YouTube, Google, PeerTube, al CCC, a NewPipe o alle radio in elenco. Nomi e programmi appartengono alle rispettive emittenti.
 
 ## Licenza
 

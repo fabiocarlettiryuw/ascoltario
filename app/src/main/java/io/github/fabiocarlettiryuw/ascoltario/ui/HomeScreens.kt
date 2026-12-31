@@ -59,6 +59,7 @@ import io.github.fabiocarlettiryuw.ascoltario.core.Lesson
 import io.github.fabiocarlettiryuw.ascoltario.core.Note
 import io.github.fabiocarlettiryuw.ascoltario.core.Progress
 import io.github.fabiocarlettiryuw.ascoltario.core.StudyPath
+import io.github.fabiocarlettiryuw.ascoltario.core.formatDate
 import io.github.fabiocarlettiryuw.ascoltario.core.formatTime
 import io.github.fabiocarlettiryuw.ascoltario.media.Source
 import io.github.fabiocarlettiryuw.ascoltario.media.VideoItem
@@ -306,8 +307,11 @@ fun NotesScreen(model: MainViewModel, onExport: (List<Note>) -> Unit) {
                     Column(Modifier.fillMaxWidth().padding(8.dp)) {
                         notes.sortedBy { it.timeMs }.forEach { note ->
                             Row(verticalAlignment = Alignment.Top) {
-                                TextButton(onClick = { model.openVideo(lesson, note.timeMs) }) {
-                                    Text(formatTime(note.timeMs), fontWeight = FontWeight.Bold)
+                                TextButton(onClick = {
+                                    if (note.radio) model.playFromNote(note) else model.openVideo(lesson, note.timeMs)
+                                }) {
+                                    val time = if (note.radio) formatDate(note.timeMs).replace(' ', '\n') else formatTime(note.timeMs)
+                                    Text(time, fontWeight = FontWeight.Bold)
                                 }
                                 Text(note.text, Modifier.weight(1f).padding(vertical = 11.dp), style = Reading)
                                 IconButton(onClick = { deleting = note }) {
