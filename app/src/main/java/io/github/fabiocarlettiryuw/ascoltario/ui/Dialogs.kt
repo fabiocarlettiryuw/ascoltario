@@ -4,12 +4,15 @@ package io.github.fabiocarlettiryuw.ascoltario.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -17,14 +20,19 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.fabiocarlettiryuw.ascoltario.MainViewModel
 import io.github.fabiocarlettiryuw.ascoltario.core.Lesson
+import io.github.fabiocarlettiryuw.ascoltario.core.OfflineEntry
+import io.github.fabiocarlettiryuw.ascoltario.core.OfflineState
+import io.github.fabiocarlettiryuw.ascoltario.core.formatSize
 import io.github.fabiocarlettiryuw.ascoltario.core.formatTime
 
 @Composable
@@ -68,6 +76,61 @@ fun ConfirmDialog(title: String, text: String, action: String, onDismiss: () -> 
         title = { Text(title) },
         text = { Text(text) },
     )
+}
+
+@Composable
+fun OfflineDialog(model: MainViewModel) {
+    val question = model.offlineQuestion ?: return
+    val options = question.options
+    var touched by rememberSaveable { mutableIntStateOf(-1) }
+    // Si parte dalla qualità scelta per guardare: la più alta può pesare più di un gigabyte.
+    val usual = options?.indexOfFirst { it.option.height in 1..model.maxHeight } ?: -1
+    val chosen = if (touched >= 0) touched else maxOf(0, usual)
+    var metered by rememberSaveable { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = { model.closeOfflineQuestion() },
+        confirmButton = {
+            TextButton(
+                onClick = { options?.getOrNull(chosen)?.let { model.saveOffline(it, metered) } }, enabled = options != null,
+            ) { Text("Scarica") }
+        },
+        dismissButton = { TextButton(onClick = { model.closeOfflineQuestion() }) { Text("Annulla") } },
+        title = { Text("Tieni offline") },
+        text = {
+            if (options == null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    CircularProgressIndicator()
+                    Text("Controllo se si può scaricare")
+                }
+            } else {
+                Column {
+                    options.forEachIndexed { position, choice ->
+                        val size = if (choice.bytes > 0) ", ${formatSize(choice.bytes)}" else ""
+                        PickRow(choice.option.label + size, position == chosen) { touched = position }
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().clickable { metered = !metered },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(checked = metered, onCheckedChange = { metered = it })
+                        Text("Anche con la rete mobile")
+                    }
+                }
+            }
+        },
+    )
+}
+
+@Composable
+fun RemoveSavedDialog(model: MainViewModel, entry: OfflineEntry, onDismiss: () -> Unit) {
+    val ready = entry.state == OfflineState.READY
+    ConfirmDialog(
+        if (ready) "Eliminare la copia salvata?" else "Interrompere lo scaricamento?",
+        "${entry.item.lesson.title}. Appunti e percorsi restano.",
+        if (ready) "Elimina" else "Interrompi", onDismiss,
+    ) { model.removeSaved(entry.item) }
 }
 
 /** Scelta da un elenco. Con [matches] compare un campo per trovare la voce scrivendo; null vuol dire "tutti". */

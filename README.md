@@ -8,9 +8,9 @@
 
 ## Scarica
 
-**[Scarica l'APK di Ascoltario 0.2.2](https://github.com/fabiocarlettiryuw/ascoltario/releases/download/v0.2.2/ascoltario-0.2.2.apk)** (14 MB, Android 6 o successivo)
+**[Scarica l'APK di Ascoltario 0.2.3](https://github.com/fabiocarlettiryuw/ascoltario/releases/download/v0.2.3/ascoltario-0.2.3.apk)** (14 MB, Android 6 o successivo)
 
-Apri il file sul telefono e autorizza il browser a installare app. È una versione di prova: note e impronta SHA-256 sono nella [pagina della release](https://github.com/fabiocarlettiryuw/ascoltario/releases/tag/v0.2.2).
+Apri il file sul telefono e autorizza il browser a installare app. È una versione di prova: note e impronta SHA-256 sono nella [pagina della release](https://github.com/fabiocarlettiryuw/ascoltario/releases/tag/v0.2.3).
 
 ### Con gli aggiornamenti automatici
 
@@ -27,6 +27,7 @@ I lettori video aiutano a guardare. Ascoltario aiuta a imparare da ciò che guar
 - **I video diventano un corso.** Un percorso mette in ordine lezioni di canali e siti diversi e tiene il conto di quelle completate.
 - **Un insegnante lo condivide con la classe.** Il percorso è un piccolo file: contiene titoli e link, mai appunti o avanzamento di chi lo manda.
 - **C'è anche la radio.** Migliaia di emittenti in diretta, da esplorare per Paese e genere, con le preferite, lo spegnimento a tempo e gli appunti con data e ora.
+- **Studi anche senza rete.** I video di PeerTube e media.ccc.de si salvano nel telefono, interi o solo audio, con il parlato in cui cercare quando ci sono i sottotitoli.
 - **Niente che ti trascini altrove.** Nessuno Short, nessun flusso infinito, nessun video consigliato.
 
 Funziona con YouTube, PeerTube e media.ccc.de, senza account. Continua in secondo piano, ha la modalità solo audio e gira da Android 6 in poi, quindi anche su telefoni che altri hanno smesso di usare.
@@ -65,6 +66,10 @@ I dettagli sono in [docs/ubuntu.md](docs/ubuntu.md).
 ## Se YouTube smette di funzionare
 
 I video arrivano tramite [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor). Quando esce una versione nuova, aggiorna `extractor` in `gradle/libs.versions.toml` e ricompila. YouTube offre ogni video in più formati e ne blocca alcuni dopo il primo minuto: Ascoltario parte da quello che arriva fino in fondo (HLS) e, se viene rifiutato, prova l'altro. Non usa i token di verifica di YouTube, quindi certi video possono comunque non partire.
+
+## I video offline
+
+"Tieni offline" compare solo per PeerTube e media.ccc.de, che prevedono lo scaricamento. Su PeerTube si rispetta la scelta di chi pubblica. Per YouTube la funzione non c'è, di proposito. I file restano in una cartella privata di Ascoltario: se disinstalli l'app vengono eliminati. Anche se puoi scaricarlo, un video resta del suo autore: prima di ridistribuirlo controlla la licenza.
 
 ## Le radio
 

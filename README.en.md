@@ -10,9 +10,9 @@ The app's menus and buttons are in Italian only for now. Search works on the sub
 
 ## Download
 
-**[Download the Ascoltario 0.2.2 APK](https://github.com/fabiocarlettiryuw/ascoltario/releases/download/v0.2.2/ascoltario-0.2.2.apk)** (14 MB, Android 6 or later)
+**[Download the Ascoltario 0.2.3 APK](https://github.com/fabiocarlettiryuw/ascoltario/releases/download/v0.2.3/ascoltario-0.2.3.apk)** (14 MB, Android 6 or later)
 
-Open the file on your phone and allow the browser to install apps. This is a test version: the notes and the SHA-256 checksum are on the [release page](https://github.com/fabiocarlettiryuw/ascoltario/releases/tag/v0.2.2), in Italian.
+Open the file on your phone and allow the browser to install apps. This is a test version: the notes and the SHA-256 checksum are on the [release page](https://github.com/fabiocarlettiryuw/ascoltario/releases/tag/v0.2.3), in Italian.
 
 ### With automatic updates
 
@@ -29,6 +29,7 @@ Video players help you watch. Ascoltario helps you learn from what you watch.
 - **Videos become a course.** A learning path puts lessons from different channels and sites in order, and keeps track of the ones you have finished.
 - **Teachers can share it with a class.** A path is a small file: it holds titles and links, never the sender's notes or progress.
 - **Live radio too.** Thousands of stations to explore by country and genre, with favourites, a sleep timer and notes that keep date and time.
+- **Study offline.** Videos from PeerTube and media.ccc.de can be kept on the phone, in full or audio only, with searchable speech when they have subtitles. PeerTube publishers can turn this off, and YouTube is left out on purpose.
 - **Nothing to drag you elsewhere.** No Shorts, no endless feed, no recommended videos.
 
 It works with YouTube, PeerTube and media.ccc.de, without an account. It keeps playing in the background, has an audio-only mode and runs on Android 6 and later, so it also suits phones that others have stopped using.

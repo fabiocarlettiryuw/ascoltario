@@ -60,6 +60,8 @@ import io.github.fabiocarlettiryuw.ascoltario.MainViewModel
 import io.github.fabiocarlettiryuw.ascoltario.R
 import io.github.fabiocarlettiryuw.ascoltario.TranscriptState
 import io.github.fabiocarlettiryuw.ascoltario.core.Cue
+import io.github.fabiocarlettiryuw.ascoltario.core.OfflineEntry
+import io.github.fabiocarlettiryuw.ascoltario.core.OfflineState
 import io.github.fabiocarlettiryuw.ascoltario.core.formatTime
 import org.schabi.newpipe.extractor.stream.SubtitlesStream
 
@@ -106,6 +108,7 @@ fun PlayerScreen(model: MainViewModel, fullscreen: Boolean, onFullscreen: (Boole
             noteAt = null
         }
     }
+    OfflineDialog(model)
     val video = model.open
     if (choosingPath && video != null) {
         PathPicker(model, video) { choosingPath = false }
@@ -165,7 +168,10 @@ private fun Header(model: MainViewModel, onNote: () -> Unit, onPath: () -> Unit)
             Button(onClick = onNote, enabled = ready) { Text("Annota ${formatTime(model.positionMs)}") }
             PlainButton("Percorso", ready, onPath)
             PlainButton(if (model.audioOnly) "Mostra video" else "Solo audio", ready) { model.toggleAudioOnly() }
-            Choice("Fino a ${model.maxHeight}p", listOf(360, 480, 720, 1080), { "${it}p" }) { model.chooseHeight(it) }
+            OfflineButton(model, ready)
+            if (!model.playingSaved) {
+                Choice("Fino a ${model.maxHeight}p", listOf(360, 480, 720, 1080), { "${it}p" }) { model.chooseHeight(it) }
+            }
             if (model.subtitles.size > 1) {
                 Choice(
                     model.chosenSubtitles?.let(::subtitleName) ?: "Sottotitoli", model.subtitles, ::subtitleName,
@@ -173,6 +179,22 @@ private fun Header(model: MainViewModel, onNote: () -> Unit, onPath: () -> Unit)
             }
         }
     }
+}
+
+/** "Tieni offline", poi l'avanzamento, poi il modo per eliminare la copia. */
+@Composable
+private fun OfflineButton(model: MainViewModel, ready: Boolean) {
+    val url = model.open?.url ?: return
+    val all by model.saved.collectAsState()
+    val entry = all.firstOrNull { it.item.lesson.url == url }
+    var removing by remember { mutableStateOf<OfflineEntry?>(null) }
+    when {
+        entry == null || entry.state == OfflineState.FAILED ->
+            if (model.canSaveOpenVideo()) PlainButton("Tieni offline", ready) { model.askOffline() }
+        entry.state == OfflineState.READY -> PlainButton("Salvato") { removing = entry }
+        else -> PlainButton(if (entry.total > 0) "Scarico ${entry.percent}%" else "In attesa") { removing = entry }
+    }
+    removing?.let { RemoveSavedDialog(model, it) { removing = null } }
 }
 
 private fun subtitleName(subtitles: SubtitlesStream): String =

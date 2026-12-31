@@ -58,6 +58,8 @@ import io.github.fabiocarlettiryuw.ascoltario.MainViewModel
 import io.github.fabiocarlettiryuw.ascoltario.R
 import io.github.fabiocarlettiryuw.ascoltario.core.Lesson
 import io.github.fabiocarlettiryuw.ascoltario.core.Note
+import io.github.fabiocarlettiryuw.ascoltario.core.OfflineEntry
+import io.github.fabiocarlettiryuw.ascoltario.core.OfflineState
 import io.github.fabiocarlettiryuw.ascoltario.core.Progress
 import io.github.fabiocarlettiryuw.ascoltario.core.StudyPath
 import io.github.fabiocarlettiryuw.ascoltario.core.formatDate
@@ -67,6 +69,8 @@ import io.github.fabiocarlettiryuw.ascoltario.media.VideoItem
 
 @Composable
 fun SearchScreen(model: MainViewModel) {
+    val saved by model.saved.collectAsState()
+    var removing by remember { mutableStateOf<OfflineEntry?>(null) }
     val keyboard = LocalSoftwareKeyboardController.current
     Column(Modifier.fillMaxSize()) {
         Column(
@@ -80,6 +84,13 @@ fun SearchScreen(model: MainViewModel) {
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = { Text("Cerca un video o incolla un link") },
                 leadingIcon = { Icon(painterResource(R.drawable.ic_search), null) },
+                trailingIcon = {
+                    if (model.query.isNotEmpty() || model.results != null) {
+                        IconButton(onClick = { model.clearSearch() }) {
+                            Icon(painterResource(R.drawable.ic_close), "Cancella la ricerca")
+                        }
+                    }
+                },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = {
                     keyboard?.hide()
@@ -119,6 +130,17 @@ fun SearchScreen(model: MainViewModel) {
                 }
             } else if (!model.searching) {
                 item { Hint("Apri un video e cerca una parola: Ascoltario ti porta al punto in cui viene detta.") }
+                if (saved.isNotEmpty()) {
+                    item {
+                        Text(
+                            "Offline", Modifier.padding(16.dp, 12.dp, 16.dp, 8.dp),
+                            style = MaterialTheme.typography.titleLarge,
+                        )
+                    }
+                    items(saved.asReversed(), key = { it.item.folder }) { entry ->
+                        SavedRow(entry, { model.openVideo(entry.item.lesson) }) { removing = entry }
+                    }
+                }
             }
             item {
                 Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
@@ -131,6 +153,7 @@ fun SearchScreen(model: MainViewModel) {
             }
         }
     }
+    removing?.let { RemoveSavedDialog(model, it) { removing = null } }
 }
 
 private fun VideoItem.lesson() = Lesson(url, title, channel, durationSec)
@@ -159,6 +182,33 @@ private fun VideoRow(video: VideoItem, onClick: () -> Unit) {
             }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    }
+}
+
+@Composable
+private fun SavedRow(entry: OfflineEntry, onOpen: () -> Unit, onRemove: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.background(colors.surface).clickable(onClick = onOpen)) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, end = 4.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    entry.item.lesson.title, style = MaterialTheme.typography.titleMedium, maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(entry.describe(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                if (entry.state == OfflineState.DOWNLOADING && entry.total > 0) ProgressTrack(entry.percent, 100)
+            }
+            IconButton(onClick = onRemove) {
+                Icon(
+                    painterResource(R.drawable.ic_close),
+                    if (entry.state == OfflineState.READY) "Elimina la copia" else "Interrompi",
+                )
+            }
+        }
+        HorizontalDivider(color = colors.outlineVariant)
     }
 }
 

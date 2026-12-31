@@ -26,17 +26,23 @@ import io.github.fabiocarlettiryuw.ascoltario.core.Lesson
 import io.github.fabiocarlettiryuw.ascoltario.core.Library
 import io.github.fabiocarlettiryuw.ascoltario.core.LibraryJson
 import io.github.fabiocarlettiryuw.ascoltario.core.Note
+import io.github.fabiocarlettiryuw.ascoltario.core.OfflineItem
 import io.github.fabiocarlettiryuw.ascoltario.core.Progress
 import io.github.fabiocarlettiryuw.ascoltario.core.RadioJson
 import io.github.fabiocarlettiryuw.ascoltario.core.SearchResult
 import io.github.fabiocarlettiryuw.ascoltario.core.Station
 import io.github.fabiocarlettiryuw.ascoltario.core.StudyPath
 import io.github.fabiocarlettiryuw.ascoltario.core.TranscriptIndex
+import io.github.fabiocarlettiryuw.ascoltario.core.formatSize
 import io.github.fabiocarlettiryuw.ascoltario.data.LibraryStore
+import io.github.fabiocarlettiryuw.ascoltario.data.OfflineRequest
+import io.github.fabiocarlettiryuw.ascoltario.data.OfflineStore
+import io.github.fabiocarlettiryuw.ascoltario.media.OfflineOption
 import io.github.fabiocarlettiryuw.ascoltario.media.PlaybackService
 import io.github.fabiocarlettiryuw.ascoltario.media.SearchPage
 import io.github.fabiocarlettiryuw.ascoltario.media.Source
 import io.github.fabiocarlettiryuw.ascoltario.media.SourceBuilder
+import io.github.fabiocarlettiryuw.ascoltario.media.USER_AGENT
 import io.github.fabiocarlettiryuw.ascoltario.media.VideoRepository
 import java.io.IOException
 import java.util.UUID
@@ -45,6 +51,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -55,6 +63,11 @@ import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.SubtitlesStream
 
+/** Domanda aperta su come salvare il video; senza [options] si sta ancora controllando. */
+class OfflineQuestion(val options: List<OfflineChoice>? = null)
+
+class OfflineChoice(val option: OfflineOption, val bytes: Long)
+
 enum class TranscriptState { LOADING, READY, MISSING, FAILED }
 
 @OptIn(UnstableApi::class)
@@ -62,6 +75,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val store = LibraryStore(app)
     private val repository = VideoRepository()
     private val sources = SourceBuilder()
+    private val offline = OfflineStore(app, USER_AGENT)
     private val settings = app.getSharedPreferences("impostazioni", 0)
     private val writes = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -75,6 +89,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val radio = RadioControl(viewModelScope) { message = it }
     var stations by mutableStateOf<List<Station>>(emptyList())
         private set
+
+    // Video salvati
+    val saved = offline.entries
+    var offlineQuestion by mutableStateOf<OfflineQuestion?>(null)
+        private set
+    /** Il video aperto viene letto dal telefono. */
+    var playingSaved by mutableStateOf(false)
+        private set
+    private var offlineJob: Job? = null
 
     // Ricerca dei video
     var query by mutableStateOf("")
@@ -156,6 +179,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         viewModelScope.launch {
+            while (true) {
+                refreshSaved()
+                delay(1_000)
+            }
+        }
+        viewModelScope.launch {
             var attached: ExoPlayer? = null
             player.collect { next ->
                 attached?.removeListener(listener)
@@ -205,6 +234,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         runSearch { repository.search(source, text) }
     }
 
+    /** Torna alla schermata iniziale, con i video salvati. */
+    fun clearSearch() {
+        searchJob?.cancel()
+        searching = false
+        query = ""
+        results = null
+    }
+
     fun searchMore() {
         val page = results ?: return
         if (page.hasMore && !searching) runSearch { repository.more(page) }
@@ -244,6 +281,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         open = lesson
         info = null
+        playingSaved = false
+        closeOfflineQuestion()
         loadError = null
         preferHls = true
         otherWayTried = false
@@ -254,6 +293,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         positionMs = atMs ?: saved ?: 0L
         videoJob = viewModelScope.launch {
             try {
+                offline.ready(lesson.url)?.let { item ->
+                    openSaved(item, atMs ?: saved ?: 0L)
+                    return@launch
+                }
                 val loaded = repository.load(lesson.url)
                 // Il link incollato può avere una forma diversa: si usa quella definitiva del sito.
                 val resume = atMs ?: saved ?: library.value.progress[loaded.url]?.takeUnless { it.done }?.positionMs ?: 0L
@@ -268,6 +311,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 loadError = explain(e)
             }
         }
+    }
+
+    private suspend fun openSaved(item: OfflineItem, atMs: Long) {
+        val loaded = repository.offlineInfo(item.lesson)
+        open = item.lesson
+        info = loaded
+        val speech = offline.cues(item)
+        showCues(speech, if (speech.isEmpty()) TranscriptState.MISSING else TranscriptState.READY)
+        play(loaded, atMs, true)
     }
 
     fun retry() {
@@ -287,6 +339,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         open = null
         info = null
+        playingSaved = false
+        closeOfflineQuestion()
         loadError = null
         speechQuery = ""
         showCues(emptyList(), TranscriptState.LOADING)
@@ -342,8 +396,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val height = maxHeight
         val onlyAudio = audioOnly
         val hls = preferHls
-        val media = withContext(Dispatchers.IO) { sources.build(loaded, height, onlyAudio, hls) }
-        Log.i(TAG, "Riproduzione: ${if (hls && sources.hasTwoWays(loaded)) "HLS" else "flussi separati"}")
+        val local = offline.ready(loaded.url)?.let { offline.media(it) }
+        val media = withContext(Dispatchers.IO) {
+            if (local != null) sources.local(loaded, local) else sources.build(loaded, height, onlyAudio, hls)
+        }
+        playingSaved = local != null
+        val way = if (local != null) "file salvato" else if (hls && sources.hasTwoWays(loaded)) "HLS" else "flussi separati"
+        Log.i(TAG, "Riproduzione: $way")
         val target = player.filterNotNull().first()
         target.trackSelectionParameters = target.trackSelectionParameters.buildUpon()
             .setMaxVideoSize(Int.MAX_VALUE, height)
@@ -369,6 +428,111 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         change { library ->
             val done = ended || library.progress[url]?.done == true
             library.copy(progress = library.progress + (url to Progress(at, done)))
+        }
+    }
+
+    // endregion
+
+    // region Video salvati
+
+    private suspend fun refreshSaved() {
+        try {
+            offline.refresh()
+        } catch (e: IOException) {
+            Log.w(TAG, "Video salvati non leggibili", e)
+        }
+    }
+
+    fun canSaveOpenVideo(): Boolean = info?.let { sources.canBeSaved(it) } == true
+
+    /** Controlla se chi pubblica lo permette, poi propone le qualità con il loro peso. */
+    fun askOffline() {
+        val video = info ?: return
+        offlineJob?.cancel()
+        offlineQuestion = OfflineQuestion()
+        offlineJob = viewModelScope.launch {
+            try {
+                val options = sources.offlineOptions(video)
+                val refusal = when {
+                    !repository.downloadAllowed(video) -> "Chi ha pubblicato questo video non permette di scaricarlo."
+                    options.isEmpty() -> "Il sito non offre un file da scaricare per questo video."
+                    else -> null
+                }
+                if (refusal != null) {
+                    offlineQuestion = null
+                    message = refusal
+                    return@launch
+                }
+                val choices = options.map { option ->
+                    async {
+                        val sizes = option.urls.map { repository.size(it) }
+                        OfflineChoice(option, if (sizes.all { it > 0 }) sizes.sum() else 0)
+                    }
+                }.awaitAll()
+                offlineQuestion = OfflineQuestion(choices)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                offlineQuestion = null
+                message = explain(e)
+            }
+        }
+    }
+
+    fun closeOfflineQuestion() {
+        offlineJob?.cancel()
+        offlineQuestion = null
+    }
+
+    fun saveOffline(choice: OfflineChoice, metered: Boolean) {
+        closeOfflineQuestion()
+        val lesson = open ?: return
+        val subtitle = subtitles.firstOrNull()
+        val shown = cues
+        if (choice.bytes > 0 && choice.bytes + SPARE_BYTES > offline.freeBytes()) {
+            message = "Spazio insufficiente: servono ${formatSize(choice.bytes)}."
+            return
+        }
+        val requests = listOfNotNull(
+            choice.option.video?.let { OfflineRequest(it, audio = false) },
+            choice.option.audio?.let { OfflineRequest(it, audio = true) },
+        )
+        // Prosegue anche se intanto si chiude il video.
+        writes.launch {
+            val speech = shown.ifEmpty {
+                try {
+                    subtitle?.let { repository.transcript(it) }.orEmpty()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "Salvo il video senza parlato", e)
+                    emptyList()
+                }
+            }
+            try {
+                offline.add(lesson, requests, speech, metered)
+                message = "Scarico il video: lo trovi nella scheda Cerca."
+            } catch (e: IOException) {
+                Log.e(TAG, "Video non salvato", e)
+                message = "Non riesco a salvare il video: controlla la memoria del telefono."
+            } catch (e: RuntimeException) {
+                // Il gestore degli scaricamenti di Android può essere disattivato o rifiutare la cartella.
+                Log.e(TAG, "Scaricamento rifiutato da Android", e)
+                message = "Android non permette lo scaricamento. Controlla che \"Gestione download\" sia attiva."
+            }
+        }
+    }
+
+    fun removeSaved(item: OfflineItem) {
+        val reopen = open?.url == item.lesson.url && playingSaved
+        val at = positionMs
+        writes.launch {
+            offline.remove(item)
+            // Il file che si stava guardando non c'è più: si continua dal sito.
+            if (reopen && open?.url == item.lesson.url) {
+                info = null
+                openVideo(item.lesson, at)
+            }
         }
     }
 
@@ -541,5 +705,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private companion object {
         const val TAG = "Ascoltario"
+        /** Margine per non riempire il telefono fino all'ultimo. */
+        const val SPARE_BYTES = 200_000_000L
     }
 }

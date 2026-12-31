@@ -2,12 +2,16 @@
 package io.github.fabiocarlettiryuw.ascoltario.media
 
 import io.github.fabiocarlettiryuw.ascoltario.core.Cue
+import io.github.fabiocarlettiryuw.ascoltario.core.Lesson
 import io.github.fabiocarlettiryuw.ascoltario.core.LibraryJson
 import io.github.fabiocarlettiryuw.ascoltario.core.SubtitleParser
 import java.io.IOException
+import java.net.URI
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONException
+import org.json.JSONObject
 import org.schabi.newpipe.extractor.InfoItem
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.Page
@@ -20,6 +24,7 @@ import org.schabi.newpipe.extractor.localization.Localization
 import org.schabi.newpipe.extractor.search.SearchInfo
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.extractor.stream.SubtitlesStream
 
 data class VideoItem(
@@ -87,6 +92,43 @@ class VideoRepository {
         if (response.responseCode() !in 200..299) throw IOException("HTTP ${response.responseCode()}")
         SubtitleParser.parse(response.responseBody())
     }
+
+    /** Su PeerTube decide chi pubblica, video per video; media.ccc.de offre tutti i file da scaricare. */
+    suspend fun downloadAllowed(info: StreamInfo): Boolean = io {
+        when (info.serviceId) {
+            ServiceList.MediaCCC.serviceId -> true
+            ServiceList.PeerTube.serviceId -> {
+                val answer = NewPipe.getDownloader()
+                    .get("https://${URI(info.url).authority}/api/v1/videos/${info.id}")
+                if (answer.responseCode() !in 200..299) throw IOException("HTTP ${answer.responseCode()}")
+                try {
+                    JSONObject(answer.responseBody()).optBoolean("downloadEnabled", false)
+                } catch (e: JSONException) {
+                    throw IOException("Risposta non valida", e)
+                }
+            }
+            else -> false
+        }
+    }
+
+    /** Peso del file, oppure zero se il sito non lo dichiara. */
+    suspend fun size(url: String): Long = io {
+        try {
+            val headers = NewPipe.getDownloader().head(url).responseHeaders()
+            headers.entries.firstOrNull { it.key.equals("Content-Length", ignoreCase = true) }
+                ?.value?.firstOrNull()?.toLongOrNull() ?: 0L
+        } catch (e: IOException) {
+            0L
+        }
+    }
+
+    /** Descrizione di un video salvato, senza passare dalla rete. */
+    fun offlineInfo(lesson: Lesson): StreamInfo =
+        StreamInfo(serviceFor(lesson.url).serviceId, lesson.url, lesson.url, StreamType.VIDEO_STREAM, lesson.url, lesson.title, 0)
+            .apply {
+                uploaderName = lesson.channel
+                duration = lesson.durationSec
+            }
 
     /** Prima la lingua del telefono; a parità di lingua, i sottotitoli scritti a mano. */
     fun orderedSubtitles(info: StreamInfo): List<SubtitlesStream> {

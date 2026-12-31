@@ -205,4 +205,34 @@ class CoreTest {
         assertTrue(Countries.all.size > 200)
         assertTrue(Countries.matches("PE", "peru"))
     }
+
+    @Test fun offlineItemsSurviveSaving() {
+        val item = OfflineItem(
+            "cartella", Lesson("https://v.example/1", "Titolo \"strano\"", "Canale", 61), false,
+            listOf(OfflineFile("video", false, 7), OfflineFile("audio", true, OfflineFile.DONE)),
+        )
+        assertEquals(item, OfflineJson.decode("cartella", OfflineJson.encode(item)))
+        assertFalse(item.complete)
+        val escape = OfflineJson.encode(item.copy(files = listOf(OfflineFile("../libreria.json", false, 7))))
+        assertThrows(InvalidFileException::class.java) { OfflineJson.decode("cartella", escape) }
+        assertThrows(InvalidFileException::class.java) { OfflineJson.decode("cartella", "{") }
+        val cues = listOf(Cue(0, 1500, "Perché no?"), Cue(1500, 3000, "Ecco"))
+        assertEquals(cues, OfflineJson.decodeCues(OfflineJson.encodeCues(cues)))
+    }
+
+    @Test fun offlineProgressAddsUpTheParts() {
+        val item = OfflineItem("c", Lesson("https://v.example/1", "T", "", 0), false, emptyList())
+        fun part(state: OfflineState, bytes: Long, total: Long) = OfflinePart(state, bytes, total)
+        val half = Offline.combine(
+            item, listOf(part(OfflineState.READY, 10_000_000, 10_000_000), part(OfflineState.DOWNLOADING, 5_000_000, 20_000_000)),
+        )
+        assertEquals(OfflineState.DOWNLOADING, half.state)
+        assertEquals("50% di 30 MB", half.describe())
+        val unknown = Offline.combine(item, listOf(part(OfflineState.DOWNLOADING, 2_000_000, 0)))
+        assertEquals("2 MB", unknown.describe())
+        val failed = listOf(part(OfflineState.READY, 1, 1), OfflinePart(OfflineState.FAILED, 0, 0, "Spazio insufficiente"))
+        assertEquals("Spazio insufficiente", Offline.combine(item, failed).describe())
+        assertEquals(OfflineState.FAILED, Offline.combine(item, emptyList()).state)
+        assertEquals("1,2 GB", formatSize(1_200_000_000))
+    }
 }
