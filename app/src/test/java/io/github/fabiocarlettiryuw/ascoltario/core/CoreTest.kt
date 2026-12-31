@@ -138,18 +138,20 @@ class CoreTest {
 
     @Test fun radioSearchIsChecked() {
         val json = """[
-            {"name":"  Radio \n Uno ","url_resolved":"https://r.example/1","country":"Italy","bitrate":128,"hls":0},
+            {"name":"  Radio \n Uno ","url_resolved":"https://r.example/1","country":"Italy","countrycode":"it","bitrate":128,"hls":0,"clickcount":7},
             {"name":"Doppia","url_resolved":"https://r.example/1"},
             {"name":"In chiaro","url_resolved":"http://r.example/2"},
             {"name":"","url_resolved":"https://r.example/3"},
             {"name":"HLS","url_resolved":"https://r.example/4","hls":1}]"""
         assertEquals(
             listOf(
-                Station("https://r.example/1", "Radio Uno", "Italy, 128 kbps"),
+                Station("https://r.example/1", "Radio Uno", "Italia, 128 kbps"),
                 Station("https://r.example/4", "HLS", hls = true),
             ),
-            RadioJson.search(json),
+            RadioJson.search(json).items.map { it.station },
         )
+        assertEquals(5, RadioJson.search(json).received)
+        assertEquals(7, RadioJson.search(json).items.first().clicks)
         assertThrows(InvalidFileException::class.java) { RadioJson.search("<html>") }
     }
 
@@ -166,5 +168,41 @@ class CoreTest {
         assertTrue(stations.isNotEmpty())
         assertEquals(stations.size, stations.map { it.url }.toSet().size)
         assertTrue(stations.all { LibraryJson.isSafeUrl(it.url) && it.name.isNotBlank() && it.group.isNotBlank() })
+    }
+
+    @Test fun radioFilterAsksForEveryCombination() {
+        assertTrue(RadioFilter().isEmpty)
+        assertEquals(listOf(mapOf("countrycode" to "ES")), RadioFilter(country = "ES").requests())
+        assertEquals(
+            listOf(mapOf("countrycode" to "ES", "tag" to "blues"), mapOf("countrycode" to "ES", "tag" to "soul")),
+            RadioFilter(country = "ES", genre = RadioGenre.BLUES).requests(),
+        )
+        assertEquals(listOf(mapOf("name" to "x"), mapOf("tag" to "x")), RadioFilter("x").requests())
+        assertEquals(listOf(mapOf("name" to "x", "tag" to "jazz")), RadioFilter("x", genre = RadioGenre.JAZZ).requests())
+        assertEquals("“x”, Jazz, Spagna", RadioFilter("x", "ES", RadioGenre.JAZZ).title)
+    }
+
+    @Test fun radioPagesAreMergedByListeners() {
+        fun found(url: String, clicks: Int) = FoundStation(Station("https://r.example/$url", url), clicks)
+        val pages = listOf(
+            FoundPage(listOf(found("a", 5), found("b", 1)), 2), FoundPage(listOf(found("c", 9), found("a", 5)), 3),
+        )
+        val merged = RadioPage.merge(RadioFilter(country = "IT"), pages, 3)
+        assertEquals(listOf("c", "a", "b"), merged.stations.map { it.name })
+        assertTrue(merged.hasMore)
+        val byName = RadioPage.merge(RadioFilter("a"), pages, 4)
+        assertEquals(listOf("a", "b", "c"), byName.stations.map { it.name })
+        assertFalse(byName.hasMore)
+    }
+
+    @Test fun countriesAreInItalian() {
+        assertEquals("Italia", Countries.name("IT"))
+        assertEquals("Regno Unito", Countries.name("gb"))
+        assertEquals("", Countries.name("Italy"))
+        assertEquals("", Countries.name(""))
+        assertEquals("IT", Countries.all.first())
+        assertEquals(Countries.all.size, Countries.all.toSet().size)
+        assertTrue(Countries.all.size > 200)
+        assertTrue(Countries.matches("PE", "peru"))
     }
 }

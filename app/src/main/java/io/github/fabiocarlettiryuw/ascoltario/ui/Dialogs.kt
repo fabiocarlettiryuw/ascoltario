@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.fabiocarlettiryuw.ascoltario.ui
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -17,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.fabiocarlettiryuw.ascoltario.MainViewModel
 import io.github.fabiocarlettiryuw.ascoltario.core.Lesson
@@ -62,6 +67,45 @@ fun ConfirmDialog(title: String, text: String, action: String, onDismiss: () -> 
         dismissButton = { TextButton(onClick = onDismiss) { Text("Annulla") } },
         title = { Text(title) },
         text = { Text(text) },
+    )
+}
+
+/** Scelta da un elenco. Con [matches] compare un campo per trovare la voce scrivendo; null vuol dire "tutti". */
+@Composable
+fun <T : Any> PickDialog(
+    title: String, all: String, options: List<T>, selected: T?, name: (T) -> String,
+    matches: ((T, String) -> Boolean)? = null, onDismiss: () -> Unit, onPick: (T?) -> Unit,
+) {
+    var typed by rememberSaveable { mutableStateOf("") }
+    val visible = if (matches == null || typed.isBlank()) options else options.filter { matches(it, typed) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Annulla") } },
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (matches != null) {
+                    OutlinedTextField(
+                        value = typed, onValueChange = { typed = it }, modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text("Scrivi per trovarlo") }, singleLine = true,
+                    )
+                }
+                LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                    if (typed.isBlank()) item { PickRow(all, selected == null) { onPick(null) } }
+                    items(visible) { option -> PickRow(name(option), option == selected) { onPick(option) } }
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun PickRow(text: String, selected: Boolean, onClick: () -> Unit) {
+    Text(
+        text, Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 14.dp),
+        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+        fontWeight = if (selected) FontWeight.Bold else null, style = MaterialTheme.typography.titleMedium,
     )
 }
 

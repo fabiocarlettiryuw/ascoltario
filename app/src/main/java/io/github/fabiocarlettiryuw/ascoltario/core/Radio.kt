@@ -22,20 +22,26 @@ object RadioJson {
     }
 
     /** Risposta di Radio Browser: la compilano gli utenti, quindi ogni campo viene controllato. */
-    fun search(json: String): List<Station> = read(json) {
-        val bitrate = it.optInt("bitrate")
-        Station(
-            url = it.optString("url_resolved").trim(),
-            name = clean(it.optString("name")),
-            about = listOf(clean(it.optString("country")), if (bitrate > 0) "$bitrate kbps" else "")
-                .filter(String::isNotEmpty).joinToString(", "),
-            hls = it.optInt("hls") == 1,
-        )
-    }.filter { it.name.isNotEmpty() && LibraryJson.isSafeUrl(it.url) }.distinctBy { it.url }
+    fun search(json: String): FoundPage {
+        val found = read(json) {
+            val bitrate = it.optInt("bitrate")
+            val country = Countries.name(it.optString("countrycode")).ifEmpty { clean(it.optString("country")) }
+            val station = Station(
+                url = it.optString("url_resolved").trim(),
+                name = clean(it.optString("name")),
+                about = listOf(country, if (bitrate > 0) "$bitrate kbps" else "")
+                    .filter(String::isNotEmpty).joinToString(", "),
+                hls = it.optInt("hls") == 1,
+            )
+            FoundStation(station, it.optInt("clickcount"))
+        }
+        val valid = found.filter { it.station.name.isNotEmpty() && LibraryJson.isSafeUrl(it.station.url) }
+        return FoundPage(valid.distinctBy { it.station.url }, found.size)
+    }
 
     private fun clean(value: String) = value.replace(Regex("""\s+"""), " ").trim().take(MAX_TEXT)
 
-    private fun read(json: String, block: (JSONObject) -> Station): List<Station> = try {
+    private fun <T> read(json: String, block: (JSONObject) -> T): List<T> = try {
         JSONArray(json).let { all -> List(all.length()) { block(all.getJSONObject(it)) } }
     } catch (e: JSONException) {
         throw InvalidFileException("L'elenco delle radio non è leggibile.")

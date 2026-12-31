@@ -65,5 +65,5 @@ if ! git remote get-url origin >/dev/null 2>&1; then
 fi
 git push -u origin HEAD
 git push origin "$tag"
-gh release create "$tag" "$apk" "$apk.sha256" --repo "$owner/ascoltario" --verify-tag --prerelease \
+gh release create "$tag" "$apk" "$apk.sha256" --repo "$owner/ascoltario" --verify-tag --latest \
     --title "Ascoltario $version" --notes-file "$notes"

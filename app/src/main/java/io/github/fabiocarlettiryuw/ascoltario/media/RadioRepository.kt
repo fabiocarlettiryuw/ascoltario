@@ -1,12 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.fabiocarlettiryuw.ascoltario.media
 
+import io.github.fabiocarlettiryuw.ascoltario.core.FoundPage
+import io.github.fabiocarlettiryuw.ascoltario.core.RadioFilter
 import io.github.fabiocarlettiryuw.ascoltario.core.RadioJson
+import io.github.fabiocarlettiryuw.ascoltario.core.RadioPage
 import io.github.fabiocarlettiryuw.ascoltario.core.RadioPlaylist
-import io.github.fabiocarlettiryuw.ascoltario.core.Station
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
@@ -20,11 +25,15 @@ class RadioRepository {
         .followSslRedirects(false)
         .build()
 
-    suspend fun search(text: String): List<Station> = withContext(Dispatchers.IO) {
+    /** Una pagina di risultati, a partire da zero. */
+    suspend fun search(filter: RadioFilter, page: Int): RadioPage = withContext(Dispatchers.IO) {
         var failure: IOException? = null
         for (host in HOSTS) {
             try {
-                return@withContext (ask(host, "name", text) + ask(host, "tag", text)).distinctBy { it.url }
+                val pages = coroutineScope {
+                    filter.requests().map { async { ask(host, it, page) } }.awaitAll()
+                }
+                return@withContext RadioPage.merge(filter, pages, PAGE_SIZE)
             } catch (e: IOException) {
                 failure = e
             }
@@ -39,17 +48,16 @@ class RadioRepository {
         }
     }
 
-    private fun ask(host: String, field: String, text: String): List<Station> {
-        val url = HttpUrl.Builder().scheme("https").host(host)
-            .addPathSegments("json/stations/search")
-            .addQueryParameter(field, text)
-            .addQueryParameter("hidebroken", "true")
+    private fun ask(host: String, criteria: Map<String, String>, page: Int): FoundPage {
+        val url = HttpUrl.Builder().scheme("https").host(host).addPathSegments("json/stations/search")
+        criteria.forEach { (name, value) -> url.addQueryParameter(name, value) }
+        url.addQueryParameter("hidebroken", "true")
             .addQueryParameter("is_https", "true")
             .addQueryParameter("order", "clickcount")
             .addQueryParameter("reverse", "true")
-            .addQueryParameter("limit", "40")
-            .build()
-        return RadioJson.search(get(url.toString(), 2_000_000L))
+            .addQueryParameter("offset", (page * PAGE_SIZE).toString())
+            .addQueryParameter("limit", PAGE_SIZE.toString())
+        return RadioJson.search(get(url.build().toString(), 2_000_000L))
     }
 
     private fun get(url: String, limit: Long): String {
@@ -61,6 +69,7 @@ class RadioRepository {
     }
 
     private companion object {
+        const val PAGE_SIZE = 40
         val HOSTS = listOf("de1.api.radio-browser.info", "fi1.api.radio-browser.info", "all.api.radio-browser.info")
     }
 }

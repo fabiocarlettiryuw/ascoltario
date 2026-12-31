@@ -8,9 +8,9 @@
 
 ## Scarica
 
-**[Scarica l'APK di Ascoltario 0.2.1](https://github.com/fabiocarlettiryuw/ascoltario/releases/download/v0.2.1/ascoltario-0.2.1.apk)** (14 MB, Android 6 o successivo)
+**[Scarica l'APK di Ascoltario 0.2.2](https://github.com/fabiocarlettiryuw/ascoltario/releases/download/v0.2.2/ascoltario-0.2.2.apk)** (14 MB, Android 6 o successivo)
 
-Apri il file sul telefono e autorizza il browser a installare app. È una versione di prova: note e impronta SHA-256 sono nella [pagina della release](https://github.com/fabiocarlettiryuw/ascoltario/releases/tag/v0.2.1).
+Apri il file sul telefono e autorizza il browser a installare app. È una versione di prova: note e impronta SHA-256 sono nella [pagina della release](https://github.com/fabiocarlettiryuw/ascoltario/releases/tag/v0.2.2).
 
 ### Con gli aggiornamenti automatici
 
@@ -26,7 +26,7 @@ I lettori video aiutano a guardare. Ascoltario aiuta a imparare da ciò che guar
 - **Gli appunti ricordano il minuto.** Ogni nota riapre il video nel punto giusto. Li esporti in Markdown, con i link al minuto.
 - **I video diventano un corso.** Un percorso mette in ordine lezioni di canali e siti diversi e tiene il conto di quelle completate.
 - **Un insegnante lo condivide con la classe.** Il percorso è un piccolo file: contiene titoli e link, mai appunti o avanzamento di chi lo manda.
-- **C'è anche la radio.** Notizie, cultura e cybersecurity in diretta, con le preferite, lo spegnimento a tempo e gli appunti con data e ora.
+- **C'è anche la radio.** Migliaia di emittenti in diretta, da esplorare per Paese e genere, con le preferite, lo spegnimento a tempo e gli appunti con data e ora.
 - **Niente che ti trascini altrove.** Nessuno Short, nessun flusso infinito, nessun video consigliato.
 
 Funziona con YouTube, PeerTube e media.ccc.de, senza account. Continua in secondo piano, ha la modalità solo audio e gira da Android 6 in poi, quindi anche su telefoni che altri hanno smesso di usare.
@@ -49,7 +49,7 @@ Se cerchi un lettore completo, NewPipe è la scelta giusta. Se vuoi studiare, pr
 
 ## Riservatezza
 
-Non c'è un account e l'app non raccoglie statistiche. Appunti, percorsi e avanzamento restano nel telefono e non entrano nel backup di Android. Le uniche connessioni sono verso i siti e le radio che scegli, che vedono il tuo indirizzo IP come con un browser. Se cerchi una radio, le parole che scrivi vanno a [Radio Browser](https://www.radio-browser.info), un elenco libero e senza account.
+Non c'è un account e l'app non raccoglie statistiche. Appunti, percorsi e avanzamento restano nel telefono e non entrano nel backup di Android. Le uniche connessioni sono verso i siti e le radio che scegli, che vedono il tuo indirizzo IP come con un browser. Se cerchi una radio, le parole che scrivi e il Paese e il genere che scegli vanno a [Radio Browser](https://www.radio-browser.info), un elenco libero e senza account.
 
 ## Compilare
 
@@ -68,7 +68,7 @@ I video arrivano tramite [NewPipeExtractor](https://github.com/TeamNewPipe/NewPi
 
 ## Le radio
 
-L'elenco compreso nell'app è in `app/src/main/assets/radio.json`. Le emittenti cambiano indirizzo senza avvisare: `./scripts/verifica-radio.py` controlla che rispondano ancora. Ascoltario apre solo flussi `https` e non registra nulla.
+"Esplora" usa Radio Browser, compilato dagli utenti: l'app mostra solo le radio che risultano attive e in `https`. Le radio consigliate, provate una per una, sono in `app/src/main/assets/radio.json`. Le emittenti cambiano indirizzo senza avvisare: `./scripts/verifica-radio.py` controlla che rispondano ancora. Ascoltario apre solo flussi `https` e non registra nulla.
 
 ## Da sapere
 

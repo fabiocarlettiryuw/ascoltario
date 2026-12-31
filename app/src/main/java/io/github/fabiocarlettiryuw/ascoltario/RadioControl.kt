@@ -20,6 +20,9 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.metadata.icy.IcyInfo
 import io.github.fabiocarlettiryuw.ascoltario.core.InvalidFileException
 import io.github.fabiocarlettiryuw.ascoltario.core.LibraryJson
+import io.github.fabiocarlettiryuw.ascoltario.core.RadioFilter
+import io.github.fabiocarlettiryuw.ascoltario.core.RadioGenre
+import io.github.fabiocarlettiryuw.ascoltario.core.RadioPage
 import io.github.fabiocarlettiryuw.ascoltario.core.Station
 import io.github.fabiocarlettiryuw.ascoltario.media.PlaybackService
 import io.github.fabiocarlettiryuw.ascoltario.media.RADIO_USER_AGENT
@@ -45,10 +48,24 @@ class RadioControl(private val scope: CoroutineScope, private val say: (String) 
 
     var query by mutableStateOf("")
         private set
-    var results by mutableStateOf<List<Station>?>(null)
+    var results by mutableStateOf<List<Station>>(emptyList())
+        private set
+    var country by mutableStateOf<String?>(null)
+        private set
+    var genre by mutableStateOf<RadioGenre?>(null)
+        private set
+    /** La ricerca a cui si riferiscono i risultati; senza, si vede l'elenco dell'app. */
+    var shown by mutableStateOf<RadioFilter?>(null)
         private set
     var searching by mutableStateOf(false)
         private set
+    var searchFailed by mutableStateOf(false)
+        private set
+    var hasMore by mutableStateOf(false)
+        private set
+    var loadingMore by mutableStateOf(false)
+        private set
+    private var page = 0
     private var searchJob: Job? = null
 
     var current by mutableStateOf<Station?>(null)
@@ -94,36 +111,83 @@ class RadioControl(private val scope: CoroutineScope, private val say: (String) 
     // region Ricerca
 
     fun changeQuery(value: String) {
+        val cleared = value.isBlank() && query.isNotBlank()
         query = value
-        if (value.isBlank()) {
-            searchJob?.cancel()
-            searching = false
-            results = null
-        }
+        if (cleared) load()
     }
 
     fun search() {
         val text = query.trim()
-        if (text.isEmpty()) return
-        if ("://" in text) {
-            openLink(text)
-            return
-        }
+        if ("://" in text) openLink(text) else if (text.isNotEmpty()) load()
+    }
+
+    fun chooseCountry(value: String?) {
+        country = value
+        load()
+    }
+
+    fun chooseGenre(value: RadioGenre?) {
+        genre = value
+        load()
+    }
+
+    /** Torna all'elenco dell'app. */
+    fun closeResults() {
+        query = ""
+        country = null
+        genre = null
+        load()
+    }
+
+    fun load() {
         searchJob?.cancel()
+        val filter = RadioFilter(query.trim().takeUnless { "://" in it }.orEmpty(), country, genre)
+        shown = filter.takeUnless { it.isEmpty }
+        results = emptyList()
+        page = 0
+        hasMore = false
+        loadingMore = false
+        searchFailed = false
+        searching = !filter.isEmpty
+        if (filter.isEmpty) return
         searchJob = scope.launch {
-            searching = true
-            try {
-                results = repository.search(text)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: IOException) {
-                Log.w(TAG, "Ricerca radio non riuscita", e)
-                say("L'elenco delle radio non risponde. Controlla la rete e riprova.")
-            } catch (e: InvalidFileException) {
-                say("L'elenco delle radio ha dato una risposta non valida. Riprova più tardi.")
+            val first = fetch(filter, 0)
+            if (first == null) {
+                searchFailed = true
+            } else {
+                results = first.stations
+                hasMore = first.hasMore
             }
             searching = false
         }
+    }
+
+    fun loadMore() {
+        val filter = shown ?: return
+        if (searching || loadingMore) return
+        loadingMore = true
+        searchJob = scope.launch {
+            val next = fetch(filter, page + 1)
+            if (next == null) {
+                say("L'elenco delle radio non risponde. Controlla la rete e riprova.")
+            } else {
+                page++
+                // Tra una pagina e l'altra la classifica può cambiare e una radio tornare.
+                results = (results + next.stations).distinctBy { it.url }
+                hasMore = next.hasMore
+            }
+            loadingMore = false
+        }
+    }
+
+    private suspend fun fetch(filter: RadioFilter, page: Int): RadioPage? = try {
+        repository.search(filter, page)
+    } catch (e: IOException) {
+        Log.w(TAG, "Ricerca radio non riuscita", e)
+        null
+    } catch (e: InvalidFileException) {
+        Log.w(TAG, "Risposta non valida dall'elenco delle radio", e)
+        null
     }
 
     private fun openLink(link: String) {

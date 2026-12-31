@@ -10,9 +10,9 @@ The app's menus and buttons are in Italian only for now. Search works on the sub
 
 ## Download
 
-**[Download the Ascoltario 0.2.1 APK](https://github.com/fabiocarlettiryuw/ascoltario/releases/download/v0.2.1/ascoltario-0.2.1.apk)** (14 MB, Android 6 or later)
+**[Download the Ascoltario 0.2.2 APK](https://github.com/fabiocarlettiryuw/ascoltario/releases/download/v0.2.2/ascoltario-0.2.2.apk)** (14 MB, Android 6 or later)
 
-Open the file on your phone and allow the browser to install apps. This is a test version: the notes and the SHA-256 checksum are on the [release page](https://github.com/fabiocarlettiryuw/ascoltario/releases/tag/v0.2.1), in Italian.
+Open the file on your phone and allow the browser to install apps. This is a test version: the notes and the SHA-256 checksum are on the [release page](https://github.com/fabiocarlettiryuw/ascoltario/releases/tag/v0.2.2), in Italian.
 
 ### With automatic updates
 
@@ -28,7 +28,7 @@ Video players help you watch. Ascoltario helps you learn from what you watch.
 - **Notes remember the minute.** Each note reopens the video at the right point. You can export them to Markdown, with links to the exact time.
 - **Videos become a course.** A learning path puts lessons from different channels and sites in order, and keeps track of the ones you have finished.
 - **Teachers can share it with a class.** A path is a small file: it holds titles and links, never the sender's notes or progress.
-- **Live radio too.** News, culture and cybersecurity stations, with favourites, a sleep timer and notes that keep date and time.
+- **Live radio too.** Thousands of stations to explore by country and genre, with favourites, a sleep timer and notes that keep date and time.
 - **Nothing to drag you elsewhere.** No Shorts, no endless feed, no recommended videos.
 
 It works with YouTube, PeerTube and media.ccc.de, without an account. It keeps playing in the background, has an audio-only mode and runs on Android 6 and later, so it also suits phones that others have stopped using.
@@ -52,7 +52,7 @@ If you want a full-featured player, NewPipe is the right choice. If you want to 
 
 ## Privacy
 
-There is no account and the app collects no statistics. Notes, learning paths and progress stay on your phone and are left out of Android backups. The only connections are to the sites and radio stations you choose, which see your IP address just as they would with a browser. If you search for a station, the words you type go to [Radio Browser](https://www.radio-browser.info), a free directory with no account.
+There is no account and the app collects no statistics. Notes, learning paths and progress stay on your phone and are left out of Android backups. The only connections are to the sites and radio stations you choose, which see your IP address just as they would with a browser. If you search for a station, the words you type and the country and genre you pick go to [Radio Browser](https://www.radio-browser.info), a free directory with no account.
 
 ## Building
 
