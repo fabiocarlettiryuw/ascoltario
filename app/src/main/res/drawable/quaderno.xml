@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La mascotte dell'icona, tagliata in basso: si appoggia alla barra di ricerca. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="78dp"
+    android:height="60dp"
+    android:viewportWidth="64"
+    android:viewportHeight="49.23">
+    <group android:translateX="-22" android:translateY="-22">
+        <path android:pathData="M29,56v-5a25,25 0,0 1,50 0v5" android:strokeColor="#E4F23C" android:strokeWidth="5.5" android:strokeLineCap="round" />
+        <path android:pathData="M42,35h24a7,7 0,0 1,7 7v32a7,7 0,0 1,-7 7h-24a7,7 0,0 1,-7 -7v-32a7,7 0,0 1,7 -7z" android:fillColor="#FFFFFF" />
+        <path android:pathData="M43.4,50a3.1,3.1 0,1 0,6.2 0a3.1,3.1 0,1 0,-6.2 0zM58.4,50a3.1,3.1 0,1 0,6.2 0a3.1,3.1 0,1 0,-6.2 0z" android:fillColor="#14213A" />
+        <path android:pathData="M39.3,56a2.3,2.3 0,1 0,4.6 0a2.3,2.3 0,1 0,-4.6 0zM64.1,56a2.3,2.3 0,1 0,4.6 0a2.3,2.3 0,1 0,-4.6 0z" android:fillColor="#FF9DB0" />
+        <path android:pathData="M49.5,55.5a5.2,5.2 0,0 0,9 0" android:strokeColor="#14213A" android:strokeWidth="2.8" android:strokeLineCap="round" />
+        <path android:pathData="M29.7,49h0.6a5.2,5.2 0,0 1,5.2 5.2v7.6a5.2,5.2 0,0 1,-5.2 5.2h-0.6a5.2,5.2 0,0 1,-5.2 -5.2v-7.6a5.2,5.2 0,0 1,5.2 -5.2zM77.7,49h0.6a5.2,5.2 0,0 1,5.2 5.2v7.6a5.2,5.2 0,0 1,-5.2 5.2h-0.6a5.2,5.2 0,0 1,-5.2 -5.2v-7.6a5.2,5.2 0,0 1,5.2 -5.2z" android:fillColor="#E4F23C" />
+    </group>
+</vector>

@@ -7,6 +7,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -70,9 +71,9 @@ fun SearchScreen(model: MainViewModel) {
     Column(Modifier.fillMaxSize()) {
         Column(
             Modifier.fillMaxWidth().background(Ink).statusBarsPadding().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(HeaderGap),
         ) {
-            Text("Cosa vuoi ascoltare?", style = MaterialTheme.typography.headlineMedium, color = Color.White)
+            HeaderTitle("Cosa vuoi ascoltare?")
             OutlinedTextField(
                 value = model.query,
                 onValueChange = { model.query = it },
@@ -166,24 +167,26 @@ fun PathsScreen(model: MainViewModel, onImport: () -> Unit, onShare: (StudyPath)
     val library by model.library.collectAsState()
     var creating by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<StudyPath?>(null) }
-    LazyColumn(
-        Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        item { Text("Percorsi", Modifier.padding(top = 20.dp), style = MaterialTheme.typography.headlineMedium) }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { creating = true }) { Text("Nuovo percorso") }
-                PlainButton("Importa", onClick = onImport)
+    Column(Modifier.fillMaxSize()) {
+        PlainHeader("Percorsi")
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { creating = true }) { Text("Nuovo percorso") }
+                    PlainButton("Importa", onClick = onImport)
+                }
+            }
+            if (library.paths.isEmpty()) {
+                item { Hint("Un percorso è una serie di lezioni in ordine. Creane uno, poi aggiungi i video mentre li guardi.") }
+            }
+            items(library.paths, key = { it.id }) { path ->
+                PathCard(path, library.progress, model, { onShare(path) }, { deleting = path })
             }
         }
-        if (library.paths.isEmpty()) {
-            item { Hint("Un percorso è una serie di lezioni in ordine. Creane uno, poi aggiungi i video mentre li guardi.") }
-        }
-        items(library.paths, key = { it.id }) { path ->
-            PathCard(path, library.progress, model, { onShare(path) }, { deleting = path })
-        }
-        item { Box(Modifier.height(8.dp)) }
     }
     if (creating) {
         NewPathDialog({ creating = false }) { title ->
@@ -279,43 +282,46 @@ fun NotesScreen(model: MainViewModel, onExport: (List<Note>) -> Unit) {
     val library by model.library.collectAsState()
     val videos = remember(library.notes) { library.notes.groupBy { it.url }.values.toList().asReversed() }
     var deleting by remember { mutableStateOf<Note?>(null) }
-    LazyColumn(
-        Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        item { Text("Appunti", Modifier.padding(top = 20.dp), style = MaterialTheme.typography.headlineMedium) }
-        if (videos.isEmpty()) {
-            item { Hint("Mentre ascolti, tocca Annota: l'appunto ricorda il minuto e ti riporta lì.") }
-        } else {
-            item { Button(onClick = { onExport(library.notes) }) { Text("Esporta in Markdown") } }
-        }
-        items(videos, key = { it.first().url }) { notes ->
-            val first = notes.first()
-            val lesson = Lesson(first.url, first.videoTitle, first.channel, 0)
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(first.videoTitle, style = MaterialTheme.typography.titleLarge)
-                if (first.channel.isNotEmpty()) {
-                    Text(
-                        first.channel, style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Surface(
-                    modifier = Modifier.padding(top = 4.dp), color = MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(16.dp),
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(8.dp)) {
-                        notes.sortedBy { it.timeMs }.forEach { note ->
-                            Row(verticalAlignment = Alignment.Top) {
-                                TextButton(onClick = {
-                                    if (note.radio) model.playFromNote(note) else model.openVideo(lesson, note.timeMs)
-                                }) {
-                                    val time = if (note.radio) formatDate(note.timeMs).replace(' ', '\n') else formatTime(note.timeMs)
-                                    Text(time, fontWeight = FontWeight.Bold)
-                                }
-                                Text(note.text, Modifier.weight(1f).padding(vertical = 11.dp), style = Reading)
-                                IconButton(onClick = { deleting = note }) {
-                                    Icon(painterResource(R.drawable.ic_close), "Elimina l'appunto")
+    Column(Modifier.fillMaxSize()) {
+        PlainHeader("Appunti")
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            if (videos.isEmpty()) {
+                item { Hint("Mentre ascolti, tocca Annota: l'appunto ricorda il minuto e ti riporta lì.") }
+            } else {
+                item { Button(onClick = { onExport(library.notes) }) { Text("Esporta in Markdown") } }
+            }
+            items(videos, key = { it.first().url }) { notes ->
+                val first = notes.first()
+                val lesson = Lesson(first.url, first.videoTitle, first.channel, 0)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(first.videoTitle, style = MaterialTheme.typography.titleLarge)
+                    if (first.channel.isNotEmpty()) {
+                        Text(
+                            first.channel, style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Surface(
+                        modifier = Modifier.padding(top = 4.dp), color = MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(16.dp),
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(8.dp)) {
+                            notes.sortedBy { it.timeMs }.forEach { note ->
+                                Row(verticalAlignment = Alignment.Top) {
+                                    TextButton(onClick = {
+                                        if (note.radio) model.playFromNote(note) else model.openVideo(lesson, note.timeMs)
+                                    }) {
+                                        val time = if (note.radio) formatDate(note.timeMs).replace(' ', '\n') else formatTime(note.timeMs)
+                                        Text(time, fontWeight = FontWeight.Bold)
+                                    }
+                                    Text(note.text, Modifier.weight(1f).padding(vertical = 11.dp), style = Reading)
+                                    IconButton(onClick = { deleting = note }) {
+                                        Icon(painterResource(R.drawable.ic_close), "Elimina l'appunto")
+                                    }
                                 }
                             }
                         }
@@ -323,7 +329,6 @@ fun NotesScreen(model: MainViewModel, onExport: (List<Note>) -> Unit) {
                 }
             }
         }
-        item { Box(Modifier.height(8.dp)) }
     }
     deleting?.let { note ->
         ConfirmDialog("Eliminare l'appunto?", note.text, "Elimina", { deleting = null }) { model.deleteNote(note) }

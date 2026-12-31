@@ -57,9 +57,9 @@ fun RadioScreen(model: MainViewModel) {
     Column(Modifier.fillMaxSize()) {
         Column(
             Modifier.fillMaxWidth().background(Ink).statusBarsPadding().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(HeaderGap),
         ) {
-            Text("Radio", style = MaterialTheme.typography.headlineMedium, color = Color.White)
+            HeaderTitle("Radio")
             OutlinedTextField(
                 value = radio.query,
                 onValueChange = { radio.changeQuery(it) },

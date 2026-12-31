@@ -13,7 +13,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -90,15 +89,14 @@ class MainActivity : ComponentActivity() {
         var tab by rememberSaveable { mutableIntStateOf(0) }
         var fullscreen by rememberSaveable { mutableStateOf(false) }
         val watching = model.open != null
-        val dark = isSystemInDarkTheme()
         val snackbar = remember { SnackbarHostState() }
         val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) model.importPath(uri)
         }
 
         LaunchedEffect(watching) { if (!watching) fullscreen = false }
-        LaunchedEffect(fullscreen, watching, tab, dark) {
-            showBars(!fullscreen, lightStatusBar = !dark && !watching && tab > 1)
+        LaunchedEffect(fullscreen, watching) {
+            showBars(!fullscreen)
         }
         LaunchedEffect(model.message) {
             model.message?.let {
@@ -161,9 +159,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun showBars(visible: Boolean, lightStatusBar: Boolean) {
+    private fun showBars(visible: Boolean) {
         val bars = WindowCompat.getInsetsController(window, window.decorView)
-        bars.isAppearanceLightStatusBars = lightStatusBar
+        // In alto lo sfondo è sempre scuro, quindi ora e icone restano chiare.
+        bars.isAppearanceLightStatusBars = false
         bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         if (visible) bars.show(WindowInsetsCompat.Type.systemBars()) else bars.hide(WindowInsetsCompat.Type.systemBars())
         requestedOrientation = if (visible) {

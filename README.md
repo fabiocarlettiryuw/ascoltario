@@ -8,9 +8,9 @@
 
 ## Scarica
 
-**[Scarica l'APK di Ascoltario 0.2.0](https://github.com/fabiocarlettiryuw/ascoltario/releases/download/v0.2.0/ascoltario-0.2.0.apk)** (14 MB, Android 6 o successivo)
+**[Scarica l'APK di Ascoltario 0.2.1](https://github.com/fabiocarlettiryuw/ascoltario/releases/download/v0.2.1/ascoltario-0.2.1.apk)** (14 MB, Android 6 o successivo)
 
-Apri il file sul telefono e autorizza il browser a installare app. È una versione di prova: note e impronta SHA-256 sono nella [pagina della release](https://github.com/fabiocarlettiryuw/ascoltario/releases/tag/v0.2.0).
+Apri il file sul telefono e autorizza il browser a installare app. È una versione di prova: note e impronta SHA-256 sono nella [pagina della release](https://github.com/fabiocarlettiryuw/ascoltario/releases/tag/v0.2.1).
 
 ### Con gli aggiornamenti automatici
 

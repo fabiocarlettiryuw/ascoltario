@@ -10,9 +10,9 @@ The app's menus and buttons are in Italian only for now. Search works on the sub
 
 ## Download
 
-**[Download the Ascoltario 0.2.0 APK](https://github.com/fabiocarlettiryuw/ascoltario/releases/download/v0.2.0/ascoltario-0.2.0.apk)** (14 MB, Android 6 or later)
+**[Download the Ascoltario 0.2.1 APK](https://github.com/fabiocarlettiryuw/ascoltario/releases/download/v0.2.1/ascoltario-0.2.1.apk)** (14 MB, Android 6 or later)
 
-Open the file on your phone and allow the browser to install apps. This is a test version: the notes and the SHA-256 checksum are on the [release page](https://github.com/fabiocarlettiryuw/ascoltario/releases/tag/v0.2.0), in Italian.
+Open the file on your phone and allow the browser to install apps. This is a test version: the notes and the SHA-256 checksum are on the [release page](https://github.com/fabiocarlettiryuw/ascoltario/releases/tag/v0.2.1), in Italian.
 
 ### With automatic updates
 
